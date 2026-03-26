@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBTI 性格类型测试 - 数据存储版</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+        .question-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .slider-container {
+            padding: 1rem 0;
+        }
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        .dimension-badge {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+            margin-left: 0.5rem;
+        }
+        .progress-container {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 1000;
+            padding: 1rem 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+        .personality-type {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        .type-description {
+            color: #666;
+            line-height: 1.6;
+        }
+        .submit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            transition: transform 0.3s;
+        }
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            color: white;
+        }
+        .option-label {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        .total-score {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #28a745;
+            text-align: center;
+            margin-top: 0.5rem;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        .data-management {
+            background: #e7f3ff;
+            border-left: 4px solid #007bff;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 5px;
+        }
+        .feature-badge {
+            background: #17a2b8;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            margin-left: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1 class="text-center">MBTI 性格类型测试</h1>
+            <p class="text-center mb-0">探索你的性格类型，发现真正的自己</p>
+            <p class="text-center mt-2">
+                <small>⭐ 增强版：支持数据存储、进度保存、结果导出</small>
+            </p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 数据管理提示 -->
+        <div class="data-management">
+            <h5>📊 数据存储功能说明</h5>
+            <p>本系统支持无服务器数据存储：</p>
+            <ul class="mb-0">
+                <li><strong>自动保存进度</strong> - 每30秒自动保存，支持断点续测</li>
+                <li><strong>手动保存/加载</strong> - 可保存进度文件，随时恢复测试</li>
+                <li><strong>结果导出</strong> - 生成JSON/文本格式报告文件</li>
+                <li><strong>邮件提交</strong> - 自动生成邮件内容，方便提交给管理员</li>
+            </ul>
+        </div>
+
+        <!-- 进度条 -->
+        <div class="progress-container">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <span>测试进度</span>
+                    <small class="text-muted ms-2">（自动保存中...）</small>
+                </div>
+                <div>
+                    <span id="progress-text">0/48</span>
+                    <button id="save-progress" class="btn btn-outline-primary btn-sm ms-2">保存进度</button>
+                    <button id="load-progress" class="btn btn-outline-secondary btn-sm ms-1">加载进度</button>
+                </div>
+            </div>
+            <div class="progress" style="height: 8px;">
+                <div id="progress-bar" class="progress-bar bg-gradient" role="progressbar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- 测试说明 -->
+        <div id="instructions" class="question-card">
+            <h3>测试说明</h3>
+            <p>欢迎参加 MBTI 性格类型测试！本测试共有 48 道题目，每道题目有两个选项 A 和 B。</p>
+            <p><strong>答题规则：</strong></p>
+            <ul>
+                <li>请按照与你性格相符的程度分别给 A 和 B 赋予一个分数</li>
+                <li>确保每组中的两个分数之和为 5</li>
+                <li>分数范围：0-5 分</li>
+                <li>例如：A=3分，则B=2分；A=5分，则B=0分</li>
+            </ul>
+            <p>请凭第一反应选择，不要在任何问题上思考太久。答案没有对错之分。</p>
+            
+            <div class="alert alert-info mt-3">
+                <h6>💡 使用建议：</h6>
+                <ul class="mb-0">
+                    <li>测试中途可以点击"保存进度"按钮保存当前进度</li>
+                    <li>系统每30秒自动保存一次，支持断点续测</li>
+                    <li>完成后可导出结果文件发送给管理员</li>
+                </ul>
+            </div>
+            
+            <button id="start-test" class="btn submit-btn mt-3">开始测试</button>
+        </div>
+
+        <!-- 测试题目容器 -->
+        <div id="questions-container" style="display: none;"></div>
+
+        <!-- 导航按钮 -->
+        <div id="navigation" style="display: none;" class="d-flex justify-content-between mt-4">
+            <button id="prev-btn" class="btn btn-outline-secondary">上一题</button>
+            <button id="next-btn" class="btn btn-primary">下一题</button>
+        </div>
+
+        <!-- 提交按钮 -->
+        <div id="submit-section" style="display: none;" class="text-center mt-4">
+            <button id="submit-test" class="btn submit-btn btn-lg">提交测试并查看结果</button>
+        </div>
+
+        <!-- 结果展示 -->
+        <div id="results-container" style="display: none;"></div>
+
+        <!-- 提交表单 -->
+        <div id="wechat-work-section" style="display: none;" class="result-card mt-4">
+            <h4>提交测试结果 <span class="feature-badge">数据存储版</span></h4>
+            <p class="text-muted">填写个人信息并导出结果文件，将文件发送给管理员即可完成提交。</p>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="user-name" class="form-label">姓名 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="user-name" placeholder="请输入您的姓名" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="user-department" class="form-label">部门 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="user-department" placeholder="请输入您的部门" required>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="user-email" class="form-label">邮箱（可选）</label>
+                <input type="email" class="form-control" id="user-email" placeholder="请输入您的邮箱">
+                <div class="form-text">用于接收测试结果确认（可选）</div>
+            </div>
+            
+            <div class="alert alert-warning">
+                <h6>📋 提交方式：</h6>
+                <ol class="mb-0">
+                    <li>填写上方信息</li>
+                    <li>点击"提交并导出结果"按钮</li>
+                    <li>系统会自动下载结果文件</li>
+                    <li>将结果文件通过邮件或其他方式发送给管理员</li>
+                    <li>可选：使用"生成邮件内容"功能自动创建邮件</li>
+                </ol>
+            </div>
+            
+            <div class="d-flex justify-content-center gap-3">
+                <button id="submit-to-wechat" class="btn btn-success btn-lg">提交并导出结果</button>
+                <button id="direct-download" class="btn btn-outline-primary btn-lg">仅下载结果</button>
+            </div>
+            
+            <div id="submit-status" class="mt-4"></div>
+        </div>
+
+        <!-- 管理员收集指南 -->
+        <div class="result-card mt-4">
+            <h4>📥 管理员收集指南</h4>
+            <p>作为测试管理员，你可以通过以下方式收集学员测试结果：</p>
+            
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">方式一：文件收集</h5>
+                            <p class="card-text">学员导出结果文件（.json或.txt格式）发送给你，你可以在电脑上整理这些文件。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">方式二：邮件收集</h5>
+                            <p class="card-text">学员使用"生成邮件内容"功能，将结果通过邮件发送到你的指定邮箱。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">方式三：云盘收集</h5>
+                            <p class="card-text">创建一个共享云盘文件夹，让学员上传他们的结果文件。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <h6>结果汇总工具：</h6>
+                <p>你可以使用以下工具快速汇总收集到的结果：</p>
+                <ul>
+                    <li>Excel：将多个JSON文件导入Excel进行数据分析</li>
+                    <li>Python脚本：编写简单脚本批量处理结果文件</li>
+                    <li>在线JSON工具：使用在线工具合并和分析JSON数据</li>
+                </ul>
+                
+                <button id="show-summary-tool" class="btn btn-outline-info btn-sm">查看结果汇总示例</button>
+                <div id="summary-tool-example" style="display: none;" class="mt-3 p-3 bg-light rounded">
+                    <pre><code>// 简单的Python汇总脚本示例
+import json
+import os
+import pandas as pd
+
+# 读取所有结果文件
+results = []
+for filename in os.listdir('results/'):
+    if filename.endswith('.json'):
+        with open(f'results/{filename}', 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            results.append({
+                '姓名': data['userInfo']['name'],
+                '部门': data['userInfo']['department'],
+                '性格类型': data['results']['type'],
+                '测试时间': data['userInfo']['testDate']
+            })
+
+# 创建DataFrame并保存为Excel
+df = pd.DataFrame(results)
+df.to_excel('测试结果汇总.xlsx', index=False)
+print(f'已汇总 {len(results)} 条测试结果')</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- 题目数据 -->
+    <script src="questions.js"></script>
+    <!-- 主应用脚本（增强版） -->
+    <script src="app_enhanced.js"></script>
+    
+    <script>
+        // 显示汇总工具示例
+        document.getElementById('show-summary-tool').addEventListener('click', function() {
+            const exampleDiv = document.getElementById('summary-tool-example');
+            if (exampleDiv.style.display === 'none') {
+                exampleDiv.style.display = 'block';
+                this.textContent = '隐藏汇总示例';
+            } else {
+                exampleDiv.style.display = 'none';
+                this.textContent = '查看结果汇总示例';
+            }
+        });
+        
+        // 直接下载结果按钮
+        document.getElementById('direct-download')?.addEventListener('click', function() {
+            if (window.mbtiApp && window.mbtiApp.results) {
+                window.mbtiApp.saveResultsToFile();
+            } else {
+                alert('请先完成测试并查看结果');
+            }
+        });
+    </script>
+</body>
+</html>
